@@ -11,6 +11,8 @@ export interface Round {
   hints: number;
   status: RoundStatus;
   maxGuesses: number;
+  /** How long it took, for twists that score by time. */
+  elapsedMs?: number;
   /** Present for four-choice rounds. */
   choices?: string[];
 }

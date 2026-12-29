@@ -15,6 +15,8 @@ export function SeriesGame({
   score,
   autocomplete,
   record = true,
+  twist,
+  seed = '',
   heading,
   aside,
   scoreNote,
@@ -25,6 +27,8 @@ export function SeriesGame({
   autocomplete: boolean;
   /** Off when several people are playing, so that they do not change the owner's progress. */
   record?: boolean;
+  twist?: string;
+  seed?: string;
   heading?: string;
   aside?: ReactNode;
   scoreNote?: (round: Round) => string;
@@ -36,7 +40,7 @@ export function SeriesGame({
 
   const last = series.index === series.rounds.length - 1;
   const change = (after: Round) => {
-    if (record) recordRound(after);
+    if (record) recordRound(after, twist);
     onChange(playRound(series, after, score));
   };
   return (
@@ -52,6 +56,7 @@ export function SeriesGame({
         round={round}
         onChange={change}
         autocomplete={autocomplete}
+        {...(twist ? { twist, seed: `${seed}:${series.index}` } : {})}
         result={
           <p className="shrink-0 text-right">
             <span className="font-display text-3xl">{series.scores[series.index] ?? 0}</span>

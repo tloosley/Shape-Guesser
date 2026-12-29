@@ -37,6 +37,12 @@
   --coral: #ff7452;
   --on-coral: #12213f;
   --coral-text: #a93517;
+  /* Mastery, one hue from light to dark: Seen, Learning, Known, Mastered. */
+  --level-0: #ddd3bd;
+  --level-1: #ee9a7b;
+  --level-2: #d4623a;
+  --level-3: #a43814;
+  --level-4: #641b06;
 }
 
 :root[data-theme='dark'] {
@@ -52,16 +58,29 @@
   --coral: #ff7f5f;
   --on-coral: #12213f;
   --coral-text: #ff9c82;
+  --level-0: #33446f;
+  --level-1: #8f4a45;
+  --level-2: #c8604a;
+  --level-3: #ff9478;
+  --level-4: #ffd9cc;
 }
 
 /* The accent becomes amber: against navy that is a blue–yellow contrast, the safest for red–green deficiencies. */
 :root[data-palette='colourblind'] {
   --coral: #f0a30a;
   --coral-text: #7d4e00;
+  --level-1: #dba338;
+  --level-2: #b87a0a;
+  --level-3: #875200;
+  --level-4: #4b2c00;
 }
 :root[data-palette='colourblind'][data-theme='dark'] {
   --coral: #ffb428;
   --coral-text: #ffc861;
+  --level-1: #7d5f2a;
+  --level-2: #b98420;
+  --level-3: #ffb428;
+  --level-4: #ffe5b0;
 }
 
 @layer base {

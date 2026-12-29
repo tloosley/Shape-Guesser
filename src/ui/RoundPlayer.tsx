@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { country } from '../game/countries.ts';
+import { country, nameInSentence } from '../game/countries.ts';
 import { describeShape, hint, HINT_COUNT, HINT_LABELS } from '../game/facts.ts';
 import { feedback } from '../game/geo.ts';
 import { giveUp, guess, takeHint, wrongGuesses, type Round } from '../game/round.ts';
+import { twistById } from '../game/twists.ts';
+import { useReducedMotion } from '../state/environment.ts';
 import { getSave } from '../state/store.ts';
 import { loadWorld } from '../state/world.ts';
 import { AnswerBox } from './AnswerBox.tsx';
@@ -15,7 +17,8 @@ import { Frame } from './Frame.tsx';
 import { feedbackText, GuessList } from './GuessList.tsx';
 import { BulbIcon, EarIcon, FlagIcon } from './icons.tsx';
 import { RevealMap } from './RevealMap.tsx';
-import { ShapeView } from './ShapeView.tsx';
+import { ShapeChoices, Stage } from './Stage.tsx';
+import { useElapsed } from './useElapsed.ts';
 
 const tool = 'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded px-1 text-[0.95rem] font-medium';
 
@@ -29,6 +32,8 @@ export function RoundPlayer({
   autocomplete = true,
   allowHints = true,
   corner,
+  twist: twistId,
+  seed = '',
   giveUpLabel = 'Give up',
   result,
   next,
@@ -39,6 +44,9 @@ export function RoundPlayer({
   allowHints?: boolean;
   /** Replaces "6 guesses left" in the corner of the shape. */
   corner?: ReactNode;
+  /** ID of a twist, and the seed for its random parts. */
+  twist?: string;
+  seed?: string;
   giveUpLabel?: string;
   /** Shown beside the outcome, such as the points won. */
   result?: ReactNode;
@@ -52,6 +60,9 @@ export function RoundPlayer({
   const playing = round.status === 'playing';
   const wrong = wrongGuesses(round);
   const answer = country(round.answer);
+  const twist = twistById(twistId);
+  const clock = useElapsed(playing ? twist?.durationMs : undefined, useReducedMotion());
+  const view = twist?.view({ seed, wrong: wrong.length, elapsedMs: clock.shown }) ?? {};
 
   useEffect(() => {
     void loadWorld().catch(() => undefined); // Ready before the reveal needs it.
@@ -64,8 +75,9 @@ export function RoundPlayer({
   }, [playing]);
 
   const makeGuess = (id: string) => {
-    const after = guess(round, id);
+    let after = guess(round, id);
     if (after === round) return;
+    if (twist?.durationMs) after = { ...after, elapsedMs: Math.round(clock.exact()) };
     onChange(after);
     if (after.status === 'won') {
       react('right');
@@ -91,7 +103,7 @@ export function RoundPlayer({
   };
 
   const describe = () => {
-    const text = describeShape(round.answer);
+    const text = `${describeShape(round.answer)}${view.rotation === undefined ? '' : ' That is with north at the top; here it has been turned.'}`;
     setDescription(text);
     announce(text);
   };
@@ -131,9 +143,13 @@ export function RoundPlayer({
     <div className="flex min-h-0 flex-1 flex-col gap-2 short:gap-1 md:grid md:grid-cols-[1fr_22rem] md:gap-x-6">
       <Frame className="min-h-24 flex-1 short:min-h-20">
         <div key={shakes} className={`size-full p-1.5 ${shakes ? 'animate-shake' : ''}`}>
-          <ShapeView id={round.answer} className="size-full" />
+          {view.pickShape && round.choices ? (
+            <ShapeChoices ids={round.choices} guessed={round.guesses} onGuess={makeGuess} />
+          ) : (
+            <Stage id={round.answer} view={view} />
+          )}
         </div>
-        <p className="absolute top-1 right-2 text-sm font-semibold text-muted" data-testid="guesses-left">
+        <p className="absolute top-0 right-0 bg-card px-2 pt-1 pb-0.5 text-sm font-semibold text-muted" data-testid="guesses-left">
           {corner ?? `${left} ${left === 1 ? 'guess' : 'guesses'} left`}
         </p>
       </Frame>
@@ -170,22 +186,28 @@ export function RoundPlayer({
           </div>
         ) : (
           <>
-            {round.choices ? (
+            {view.pickShape ? (
+              <h2 className="py-2 text-center text-2xl" data-testid="wanted">
+                Which one is {nameInSentence(answer)}?
+              </h2>
+            ) : round.choices ? (
               <Choices ids={round.choices} guessed={round.guesses} onGuess={makeGuess} />
             ) : (
               <AnswerBox guessed={round.guesses} autocomplete={autocomplete} onGuess={makeGuess} />
             )}
             <div className="flex gap-1 short:hidden">
-              {allowHints && (
+              {allowHints && !view.pickShape && (
                 <button type="button" className={tool} onClick={revealHint} disabled={round.hints >= HINT_COUNT}>
                   <BulbIcon />
                   {round.hints >= HINT_COUNT ? 'No more hints' : 'Hint (−10)'}
                 </button>
               )}
-              <button type="button" className={tool} onClick={describe} aria-label="Describe this shape">
-                <EarIcon />
-                Describe
-              </button>
+              {!view.pickShape && !view.surroundings && (
+                <button type="button" className={tool} onClick={describe} aria-label="Describe this shape">
+                  <EarIcon />
+                  Describe
+                </button>
+              )}
               <button type="button" className={tool} onClick={() => setConfirming(true)}>
                 <FlagIcon />
                 {giveUpLabel}

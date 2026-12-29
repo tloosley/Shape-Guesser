@@ -1,5 +1,6 @@
 import type { ContinentChoice } from '../game/rounds.ts';
 import { CONTINENTS, TIERS, type Tier } from '../game/types.ts';
+import { TWISTS } from '../game/twists.ts';
 import { Options } from './controls.tsx';
 
 const NOTES: Record<Tier, string> = {
@@ -35,6 +36,22 @@ export function PlaceOptions({ value, onChange }: { value: ContinentChoice; onCh
       value={value}
       onChange={onChange}
       options={(['World', ...CONTINENTS] as const).map((place) => ({ value: place, label: place }))}
+    />
+  );
+}
+
+/** "none" or the ID of a twist. */
+export function TwistOptions({ value, onChange, bonus }: { value: string; onChange: (id: string) => void; bonus: boolean }) {
+  return (
+    <Options
+      legend="Twist"
+      value={value}
+      onChange={onChange}
+      columns="sm:grid-cols-2"
+      options={[
+        { value: 'none', label: 'None', note: 'Just the outline' },
+        ...TWISTS.map((t) => ({ value: t.id, label: t.name, note: bonus ? `${t.about} (${t.bonusLabel})` : t.about })),
+      ]}
     />
   );
 }

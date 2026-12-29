@@ -5,6 +5,7 @@ import { roundScore } from '../game/round.ts';
 import { CLASSIC_ROUNDS, pickCountries, type ContinentChoice } from '../game/rounds.ts';
 import { classicScore, TIER_MULTIPLIER } from '../game/score.ts';
 import { isFinished, newSeries, totalScore, type Series } from '../game/series.ts';
+import { twistById } from '../game/twists.ts';
 import type { Tier } from '../game/types.ts';
 import { recordGame } from '../state/record.ts';
 import { newSeed } from '../state/seed.ts';
@@ -13,7 +14,7 @@ import { Button, ButtonLink } from '../ui/controls.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { SeriesGame } from '../ui/SeriesGame.tsx';
 import { SeriesSummary } from '../ui/SeriesSummary.tsx';
-import { LevelOptions, PlaceOptions } from '../ui/setup.tsx';
+import { LevelOptions, PlaceOptions, TwistOptions } from '../ui/setup.tsx';
 
 const LEVEL_NOTES: Record<Tier, string> = {
   Easy: 'Four choices',
@@ -26,11 +27,17 @@ export default function Classic() {
   const best = useSave().modes.classic?.best;
   const [tier, setTier] = useState<Tier>('Easy');
   const [continent, setContinent] = useState<ContinentChoice>('World');
+  const [twistId, setTwist] = useState('none');
+  const [seed, setSeed] = useState('');
   const [game, setGame] = useState<Series>();
+  const twist = twistById(twistId);
 
   const start = () => {
-    const rng = createRng(newSeed());
-    setGame(newSeries(pickCountries(CLASSIC_ROUNDS, tier, continent, rng), tier === 'Easy', rng));
+    const fresh = newSeed();
+    const rng = createRng(fresh);
+    setSeed(fresh);
+    const answers = pickCountries(CLASSIC_ROUNDS, tier, continent, rng, twist?.suits);
+    setGame(newSeries(answers, tier === 'Easy' || twistId === 'impostor', rng));
   };
 
   if (!game) {
@@ -45,6 +52,7 @@ export default function Classic() {
             Start
           </Button>
           <LevelOptions value={tier} onChange={setTier} notes={LEVEL_NOTES} />
+          <TwistOptions value={twistId} onChange={setTwist} bonus />
           <PlaceOptions value={continent} onChange={setContinent} />
         </div>
       </Screen>
@@ -72,14 +80,17 @@ export default function Classic() {
     <SeriesGame
       series={game}
       onChange={(after) => {
-        if (isFinished(after)) recordGame('classic', totalScore(after));
+        if (isFinished(after)) recordGame('classic', totalScore(after), { kind: 'classic', series: after, tier });
         setGame(after);
       }}
-      score={(round) => classicScore(roundScore(round), country(round.answer).tier)}
+      score={(round) => classicScore(roundScore(round), country(round.answer).tier, twist?.bonus(round.elapsedMs ?? 0))}
+      {...(twist ? { twist: twist.id, seed } : {})}
       autocomplete={tier !== 'Expert'}
       scoreNote={(round) => {
         const level = country(round.answer).tier;
-        return round.status === 'won' ? `${level} ×${TIER_MULTIPLIER[level]}` : 'points';
+        if (round.status !== 'won') return 'points';
+        const bonus = twist ? Math.round((twist.bonus(round.elapsedMs ?? 0) - 1) * 100) : 0;
+        return `${level} ×${TIER_MULTIPLIER[level]}${bonus ? `, ${twist!.name} +${bonus}%` : ''}`;
       }}
     />
   );

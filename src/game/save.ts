@@ -4,6 +4,7 @@ import type { Units } from './geo.ts';
 import { MASTERY_DAYS, type CountryRecord } from './mastery.ts';
 import { addRound, confusionKey, MODES, type Progress } from './progress.ts';
 import { newRound } from './round.ts';
+import { TWIST_IDS } from './twists.ts';
 
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
@@ -26,6 +27,10 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SAVE_VERSION = 2;
 
 export interface Save extends Progress {
+  /** Twists the player has got a country right with. */
+  twists: string[];
+  /** When each achievement was earned, as a calendar day. */
+  achievements: Record<string, number>;
   version: typeof SAVE_VERSION;
   settings: Settings;
   daily: DailyLog;
@@ -38,6 +43,8 @@ export const emptySave = (): Save => ({
   countries: {},
   modes: {},
   confusions: {},
+  twists: [],
+  achievements: {},
 });
 
 export type ParseResult = { ok: true; save: Save } | { ok: false; reason: string };
@@ -143,6 +150,20 @@ function parseConfusions(value: unknown): Save['confusions'] {
   return result;
 }
 
+function parseTwists(value: unknown): string[] {
+  if (!Array.isArray(value) || new Set(value).size !== value.length) throw new Invalid('twists is not a list');
+  return value.map((id) => oneOf(id, 'twist', TWIST_IDS));
+}
+
+function parseAchievements(value: unknown): Save['achievements'] {
+  const result: Save['achievements'] = {};
+  for (const [id, day] of Object.entries(object(value, 'achievements'))) {
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) throw new Invalid('achievements has an unknown entry');
+    result[id] = integer(day, 'day', 0, MAX_COUNT);
+  }
+  return result;
+}
+
 /**
  * Upgrades, one version at a time. Each takes the unchecked file of the version before
  * and returns the next; the result is then checked in full like any other.
@@ -157,7 +178,7 @@ const MIGRATIONS: Record<number, (old: Json) => Json> = {
       const day = calendarDay(new Date(puzzleDate(finishedOn ?? puzzle).toISOString().slice(0, 10) + 'T12:00:00'));
       progress = addRound(progress, { ...newRound(dailyCountry(puzzle)), guesses, hints, status }, day);
     }
-    return { ...old, ...progress, version: 2 };
+    return { ...old, ...progress, twists: [], achievements: {}, version: 2 };
   },
 };
 
@@ -176,6 +197,8 @@ export function parseSave(text: string): ParseResult {
         countries: parseCountries(raw.countries),
         modes: parseModes(raw.modes),
         confusions: parseConfusions(raw.confusions),
+        twists: parseTwists(raw.twists),
+        achievements: parseAchievements(raw.achievements),
       },
     };
   } catch (error) {

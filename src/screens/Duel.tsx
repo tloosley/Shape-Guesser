@@ -92,7 +92,7 @@ function Play({ settings, seed, toBeat }: { settings: DuelSettings; seed: string
       <SeriesGame
         series={game}
         onChange={(after) => {
-          if (isFinished(after)) recordGame('duel', totalScore(after));
+          if (isFinished(after)) recordGame('duel', totalScore(after), toBeat === undefined ? undefined : { kind: 'duel', score: totalScore(after), toBeat });
           setGame(after);
         }}
         score={roundScore}

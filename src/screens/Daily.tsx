@@ -1,12 +1,11 @@
-import { useState } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { dailyRound, dailyStreak, formatPuzzleDate, recordDaily } from '../game/daily.ts';
 import type { Round } from '../game/round.ts';
 import { shareSummary, shareText } from '../game/share.ts';
 import { recordRound } from '../state/record.ts';
 import { getSave, updateSave, useSave } from '../state/store.ts';
+import { celebrate } from '../state/toasts.ts';
 import { useToday } from '../state/today.ts';
-import { Confetti } from '../ui/Confetti.tsx';
 import { ButtonLink } from '../ui/controls.tsx';
 import { react } from '../ui/feedback.ts';
 import { RoundPlayer } from '../ui/RoundPlayer.tsx';
@@ -28,17 +27,16 @@ export default function Daily() {
 
 function Puzzle({ puzzle, today }: { puzzle: number; today: number }) {
   const { daily } = useSave();
-  const [celebrate, setCelebrate] = useState(false);
   const entry = daily[puzzle];
   const round = dailyRound(puzzle, entry);
   const streak = dailyStreak(daily, today);
   const archive = entry ? entry.startedOn !== puzzle : puzzle !== today;
 
   const change = (after: Round) => {
-    recordRound(after);
     updateSave((save) => ({ ...save, daily: recordDaily(save.daily, puzzle, after, today) }));
+    recordRound(after);
     if (after.status === 'won' && !archive) {
-      setCelebrate(true);
+      celebrate();
       react('win');
     }
   };
@@ -76,7 +74,6 @@ function Puzzle({ puzzle, today }: { puzzle: number; today: number }) {
           </>
         }
       />
-      {celebrate && <Confetti />}
     </Screen>
   );
 }

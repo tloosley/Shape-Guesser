@@ -1,4 +1,5 @@
 import { updateSettings, useSave } from '../state/store.ts';
+import { Backup } from '../ui/Backup.tsx';
 import { ButtonLink, Options, Toggle } from '../ui/controls.tsx';
 import { react } from '../ui/feedback.ts';
 import { Screen } from '../ui/Screen.tsx';
@@ -59,7 +60,8 @@ export default function Settings() {
             onChange={(vibration) => updateSettings({ vibration })}
           />
         </div>
-        <ButtonLink to="/about" variant="quiet">
+        <Backup />
+        <ButtonLink to="/about" variant="quiet" className="-ml-4">
           About, data and licences
         </ButtonLink>
       </div>

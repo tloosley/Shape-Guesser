@@ -5,6 +5,7 @@ import { useSave } from '../state/store.ts';
 import { useToday } from '../state/today.ts';
 import { ButtonLink } from '../ui/controls.tsx';
 import { Frame } from '../ui/Frame.tsx';
+import { levelCounts } from '../game/stats.ts';
 import { CogIcon, InfoIcon } from '../ui/icons.tsx';
 import { ShapeView } from '../ui/ShapeView.tsx';
 
@@ -53,6 +54,7 @@ function DailyCard() {
 }
 
 export default function Home() {
+  const save = useSave();
   useEffect(() => {
     document.title = 'Shape Guesser';
   }, []);
@@ -69,7 +71,15 @@ export default function Home() {
       </header>
       <main className="lg:grid lg:grid-cols-2 lg:gap-x-10">
         <DailyCard />
-        <nav aria-label="Other games" className="mt-6 lg:mt-0">
+        <nav aria-label="Games and progress" className="mt-6 lg:mt-0">
+          <div className="mb-6 grid grid-cols-2 gap-2">
+            <ButtonLink to="/atlas" variant="secondary">
+              Atlas <span className="font-normal">{193 - levelCounts(save)[0]!}/193</span>
+            </ButtonLink>
+            <ButtonLink to="/stats" variant="secondary">
+              Stats
+            </ButtonLink>
+          </div>
           <ul className="list-none divide-y divide-rule border-y border-rule p-0">
             {MODES.map((mode) => (
               <li key={mode.to}>

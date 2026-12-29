@@ -6,13 +6,14 @@ import { nextPractice } from '../game/practice.ts';
 import { createRng } from '../game/rng.ts';
 import { newRound, type Round } from '../game/round.ts';
 import { pickChoices, type ContinentChoice } from '../game/rounds.ts';
+import { twistById } from '../game/twists.ts';
 import { recordGame, recordRound } from '../state/record.ts';
 import { newSeed } from '../state/seed.ts';
 import { getSave, useSave } from '../state/store.ts';
 import { Button, Options } from '../ui/controls.tsx';
 import { RoundPlayer } from '../ui/RoundPlayer.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { PlaceOptions } from '../ui/setup.tsx';
+import { PlaceOptions, TwistOptions } from '../ui/setup.tsx';
 
 type Style = 'choices' | 'type';
 
@@ -20,18 +21,23 @@ export default function Practice() {
   const { countries } = useSave();
   const [style, setStyle] = useState<Style>('choices');
   const [continent, setContinent] = useState<ContinentChoice>('World');
+  const [twistId, setTwist] = useState('none');
+  const twist = twistById(twistId);
   const [round, setRound] = useState<Round>();
   const [seen, setSeen] = useState<string[]>([]);
 
   const today = calendarDay(new Date());
-  const pool = COUNTRIES.filter((c) => continent === 'World' || c.continent === continent).map((c) => c.id);
+  const inPlace = COUNTRIES.filter((c) => continent === 'World' || c.continent === continent);
+  const suited = twist ? inPlace.filter(twist.suits) : inPlace;
+  // Oceania has one country that suits Neighbours; practise the whole world instead.
+  const pool = (suited.length >= 5 ? suited : COUNTRIES.filter((c) => !twist || twist.suits(c))).map((c) => c.id);
   const waiting = pool.filter((id) => countries[id] && (countries[id].missed || countries[id].due <= today)).length;
 
   const next = (recent: string[]) => {
     const rng = createRng(newSeed());
     const id = nextPractice(pool, getSave().countries, recent, today, rng);
     setSeen([...recent, id]);
-    setRound(newRound(id, style === 'choices' ? pickChoices(id, rng) : undefined));
+    setRound(newRound(id, style === 'choices' || twistId === 'impostor' ? pickChoices(id, rng) : undefined));
   };
 
   if (!round) {
@@ -62,6 +68,7 @@ export default function Practice() {
               { value: 'type', label: 'Typing' },
             ]}
           />
+          <TwistOptions value={twistId} onChange={setTwist} bonus={false} />
           <PlaceOptions value={continent} onChange={setContinent} />
         </div>
       </Screen>
@@ -83,8 +90,9 @@ export default function Practice() {
       <RoundPlayer
         key={seen.length}
         round={round}
+        {...(twist ? { twist: twist.id, seed: `${round.answer}:${seen.length}` } : {})}
         onChange={(after) => {
-          recordRound(after);
+          recordRound(after, twist?.id);
           setRound(after);
         }}
         result={
