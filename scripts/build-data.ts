@@ -233,6 +233,8 @@ write('src/data/ambiguous.json', `${JSON.stringify(AMBIGUOUS)}\n`);
 write('src/data/world.json', `${JSON.stringify(world)}\n`);
 write('docs/contact-sheet.html', contactSheet(countries, shapes));
 
+/** Days from launch with no Expert country. */
+const GENTLE_DAYS = 60;
 // Published lists. These are written once and then never touched, because changing
 // them would change past and future Daily puzzles, or break Duel links already sent.
 const dailyPath = output('src/data/daily-order.json');
@@ -249,7 +251,8 @@ if (existsSync(dailyPath)) {
     const experts = shuffle(ids.filter(isExpert), rng);
     order = shuffle(ids.filter((id) => !isExpert(id)), rng);
     // Drop each Expert into its own gap, so two can never be neighbours (or meet at the wrap).
-    const gaps = shuffle(order.map((_, i) => i + 1), rng).slice(0, experts.length).sort((a, b) => b - a);
+    // The first weeks have none, so that new players meet countries they have a chance with.
+    const gaps = shuffle(order.map((_, i) => i + 1).slice(GENTLE_DAYS), rng).slice(0, experts.length).sort((a, b) => b - a);
     gaps.forEach((gap, i) => order.splice(gap, 0, experts[i]!));
     if (order.every((id, i) => !isExpert(id) || !isExpert(order[(i + 1) % order.length]!))) break;
   }

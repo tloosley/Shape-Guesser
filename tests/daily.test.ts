@@ -25,7 +25,7 @@ describe('the published order', () => {
     expect(Math.floor(createRng(DAILY_ORDER.join())() * 1e9)).toBe(PUBLISHED);
   });
 });
-const PUBLISHED = 301127956;
+const PUBLISHED = 103242315;
 
 describe('counting days in the UK', () => {
   const zone = process.env.TZ;

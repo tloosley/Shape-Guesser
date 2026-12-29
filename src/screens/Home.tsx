@@ -8,7 +8,15 @@ import { Frame } from '../ui/Frame.tsx';
 import { CogIcon, InfoIcon } from '../ui/icons.tsx';
 import { ShapeView } from '../ui/ShapeView.tsx';
 
-const MODES = [{ to: '/classic', name: 'Classic', note: 'Ten countries, your choice of level' }];
+const MODES = [
+  { to: '/classic', name: 'Classic', note: 'Ten countries, your choice of level' },
+  { to: '/time-attack', name: 'Time Attack', note: 'As many as you can in 60 seconds' },
+  { to: '/survival', name: 'Survival', note: 'Three lives, and it gets harder' },
+  { to: '/practice', name: 'Practice', note: 'No score; brings back what you missed' },
+  { to: '/duel', name: 'Duel', note: 'Send a friend the same ten countries' },
+  { to: '/pass-and-play', name: 'Pass and Play', note: 'Two to four players, one phone' },
+  { to: '/archive', name: 'Daily archive', note: 'Days you missed' },
+];
 
 function DailyCard() {
   const today = useToday();
@@ -27,7 +35,7 @@ function DailyCard() {
   const action = !entry ? 'Play today’s Daily' : entry.status === 'playing' ? 'Carry on' : 'See the result';
   return (
     <section aria-labelledby="daily-heading">
-      <Frame className="h-[34vh] max-h-80 min-h-44">
+      <Frame className="h-[30vh] max-h-80 min-h-40 lg:h-[46vh] lg:max-h-[30rem]">
         <ShapeView id={dailyCountry(today)} className="size-full p-3" label="Outline of today’s country" />
       </Frame>
       <div className="mt-4 flex items-baseline justify-between gap-3">
@@ -49,7 +57,7 @@ export default function Home() {
     document.title = 'Shape Guesser';
   }, []);
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10">
+    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 lg:max-w-5xl">
       <header className="flex h-14 items-center">
         <h1 className="flex-1 text-2xl">Shape Guesser</h1>
         <Link to="/about" aria-label="About" className="inline-flex size-11 items-center justify-center text-ink">
@@ -59,11 +67,11 @@ export default function Home() {
           <CogIcon />
         </Link>
       </header>
-      <main>
+      <main className="lg:grid lg:grid-cols-2 lg:gap-x-10">
         <DailyCard />
-        <nav aria-label="Other games" className="mt-6">
+        <nav aria-label="Other games" className="mt-6 lg:mt-0">
           <ul className="list-none divide-y divide-rule border-y border-rule p-0">
-            {[...MODES, { to: '/archive', name: 'Daily archive', note: 'Days you missed' }].map((mode) => (
+            {MODES.map((mode) => (
               <li key={mode.to}>
                 <Link to={mode.to} className="flex min-h-14 items-center gap-3 py-1 text-ink no-underline">
                   <span className="w-34 shrink-0 font-display text-lg leading-tight">{mode.name}</span>

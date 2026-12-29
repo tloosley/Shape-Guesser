@@ -3,6 +3,7 @@ import { Navigate, useParams } from 'react-router';
 import { dailyRound, dailyStreak, formatPuzzleDate, recordDaily } from '../game/daily.ts';
 import type { Round } from '../game/round.ts';
 import { shareSummary, shareText } from '../game/share.ts';
+import { recordRound } from '../state/record.ts';
 import { getSave, updateSave, useSave } from '../state/store.ts';
 import { useToday } from '../state/today.ts';
 import { Confetti } from '../ui/Confetti.tsx';
@@ -34,6 +35,7 @@ function Puzzle({ puzzle, today }: { puzzle: number; today: number }) {
   const archive = entry ? entry.startedOn !== puzzle : puzzle !== today;
 
   const change = (after: Round) => {
+    recordRound(after);
     updateSave((save) => ({ ...save, daily: recordDaily(save.daily, puzzle, after, today) }));
     if (after.status === 'won' && !archive) {
       setCelebrate(true);

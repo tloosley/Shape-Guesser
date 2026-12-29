@@ -1,16 +1,19 @@
 import { useState } from 'react';
 import { country } from '../game/countries.ts';
 import { createRng } from '../game/rng.ts';
-import { roundScore, type Round } from '../game/round.ts';
+import { roundScore } from '../game/round.ts';
 import { CLASSIC_ROUNDS, pickCountries, type ContinentChoice } from '../game/rounds.ts';
 import { classicScore, TIER_MULTIPLIER } from '../game/score.ts';
-import { currentRound, isFinished, newSeries, nextRound, playRound, totalScore, type Series } from '../game/series.ts';
-import { CONTINENTS, TIERS, type Tier } from '../game/types.ts';
+import { isFinished, newSeries, totalScore, type Series } from '../game/series.ts';
+import type { Tier } from '../game/types.ts';
+import { recordGame } from '../state/record.ts';
 import { newSeed } from '../state/seed.ts';
-import { Button, ButtonLink, Options } from '../ui/controls.tsx';
-import { RoundPlayer } from '../ui/RoundPlayer.tsx';
+import { useSave } from '../state/store.ts';
+import { Button, ButtonLink } from '../ui/controls.tsx';
 import { Screen } from '../ui/Screen.tsx';
+import { SeriesGame } from '../ui/SeriesGame.tsx';
 import { SeriesSummary } from '../ui/SeriesSummary.tsx';
+import { LevelOptions, PlaceOptions } from '../ui/setup.tsx';
 
 const LEVEL_NOTES: Record<Tier, string> = {
   Easy: 'Four choices',
@@ -20,6 +23,7 @@ const LEVEL_NOTES: Record<Tier, string> = {
 };
 
 export default function Classic() {
+  const best = useSave().modes.classic?.best;
   const [tier, setTier] = useState<Tier>('Easy');
   const [continent, setContinent] = useState<ContinentChoice>('World');
   const [game, setGame] = useState<Series>();
@@ -32,23 +36,16 @@ export default function Classic() {
   if (!game) {
     return (
       <Screen title="Classic">
-        <p className="mt-0 mb-5">Ten countries, six guesses each. Fewer guesses and hints score more.</p>
+        <p className="mb-4">
+          Ten countries, up to six guesses each. Fewer guesses and hints score more.
+          {best !== undefined && ` Your best is ${best.toLocaleString('en-GB')}.`}
+        </p>
         <div className="space-y-5">
-          <Button className="min-h-13 w-full text-lg" onClick={start}>
+          <Button className="min-h-14 w-full text-lg" onClick={start}>
             Start
           </Button>
-          <Options
-            legend="Level"
-            value={tier}
-            onChange={setTier}
-            options={TIERS.map((value) => ({ value, label: value, note: LEVEL_NOTES[value] }))}
-          />
-          <Options
-            legend="Where"
-            value={continent}
-            onChange={setContinent}
-            options={(['World', ...CONTINENTS] as const).map((value) => ({ value, label: value }))}
-          />
+          <LevelOptions value={tier} onChange={setTier} notes={LEVEL_NOTES} />
+          <PlaceOptions value={continent} onChange={setContinent} />
         </div>
       </Screen>
     );
@@ -71,31 +68,19 @@ export default function Classic() {
     );
   }
 
-  const round = currentRound(game)!;
-  const score = (r: Round) => classicScore(roundScore(r), country(r.answer).tier);
-  const last = game.index === game.rounds.length - 1;
   return (
-    <Screen
-      title={`Round ${game.index + 1} of ${game.rounds.length}`}
-      fixed
-      wide
-      aside={<p className="font-semibold tabular-nums">{totalScore(game)} points</p>}
-    >
-      <RoundPlayer
-        key={game.index}
-        round={round}
-        onChange={(r) => setGame(playRound(game, r, score))}
-        autocomplete={tier !== 'Expert'}
-        result={
-          <p className="shrink-0 text-right">
-            <span className="font-display text-3xl">{game.scores[game.index] ?? 0}</span>
-            <span className="block text-sm text-muted">
-              {round.status === 'won' ? `${country(round.answer).tier} ×${TIER_MULTIPLIER[country(round.answer).tier]}` : 'points'}
-            </span>
-          </p>
-        }
-        next={<Button onClick={() => setGame(nextRound(game))}>{last ? 'See your score' : 'Next country'}</Button>}
-      />
-    </Screen>
+    <SeriesGame
+      series={game}
+      onChange={(after) => {
+        if (isFinished(after)) recordGame('classic', totalScore(after));
+        setGame(after);
+      }}
+      score={(round) => classicScore(roundScore(round), country(round.answer).tier)}
+      autocomplete={tier !== 'Expert'}
+      scoreNote={(round) => {
+        const level = country(round.answer).tier;
+        return round.status === 'won' ? `${level} ×${TIER_MULTIPLIER[level]}` : 'points';
+      }}
+    />
   );
 }

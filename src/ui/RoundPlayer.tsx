@@ -28,6 +28,8 @@ export function RoundPlayer({
   onChange,
   autocomplete = true,
   allowHints = true,
+  corner,
+  giveUpLabel = 'Give up',
   result,
   next,
 }: {
@@ -35,6 +37,9 @@ export function RoundPlayer({
   onChange: (round: Round) => void;
   autocomplete?: boolean;
   allowHints?: boolean;
+  /** Replaces "6 guesses left" in the corner of the shape. */
+  corner?: ReactNode;
+  giveUpLabel?: string;
   /** Shown beside the outcome, such as the points won. */
   result?: ReactNode;
   /** Buttons shown after the reveal. */
@@ -129,7 +134,7 @@ export function RoundPlayer({
           <ShapeView id={round.answer} className="size-full" />
         </div>
         <p className="absolute top-1 right-2 text-sm font-semibold text-muted" data-testid="guesses-left">
-          {left} {left === 1 ? 'guess' : 'guesses'} left
+          {corner ?? `${left} ${left === 1 ? 'guess' : 'guesses'} left`}
         </p>
       </Frame>
       <div className="flex min-h-0 shrink-0 flex-col gap-2 short:gap-1 md:justify-end">
@@ -183,7 +188,7 @@ export function RoundPlayer({
               </button>
               <button type="button" className={tool} onClick={() => setConfirming(true)}>
                 <FlagIcon />
-                Give up
+                {giveUpLabel}
               </button>
             </div>
           </>

@@ -1,6 +1,9 @@
 import { isCountryId } from './countries.ts';
-import type { DailyEntry, DailyLog } from './daily.ts';
+import { calendarDay, puzzleDate, dailyCountry, type DailyEntry, type DailyLog } from './daily.ts';
 import type { Units } from './geo.ts';
+import { MASTERY_DAYS, type CountryRecord } from './mastery.ts';
+import { addRound, confusionKey, MODES, type Progress } from './progress.ts';
+import { newRound } from './round.ts';
 
 export interface Settings {
   theme: 'system' | 'light' | 'dark';
@@ -20,15 +23,22 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
 };
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
-export interface Save {
+export interface Save extends Progress {
   version: typeof SAVE_VERSION;
   settings: Settings;
   daily: DailyLog;
 }
 
-export const emptySave = (): Save => ({ version: SAVE_VERSION, settings: { ...DEFAULT_SETTINGS }, daily: {} });
+export const emptySave = (): Save => ({
+  version: SAVE_VERSION,
+  settings: { ...DEFAULT_SETTINGS },
+  daily: {},
+  countries: {},
+  modes: {},
+  confusions: {},
+});
 
 export type ParseResult = { ok: true; save: Save } | { ok: false; reason: string };
 
@@ -89,12 +99,85 @@ function parseDaily(value: unknown): DailyLog {
   return log;
 }
 
-/** Checks a saved or imported file completely before any of it is used. */
+const MAX_COUNT = 10_000_000;
+
+function parseCountries(value: unknown): Save['countries'] {
+  const result: Save['countries'] = {};
+  for (const [id, raw] of Object.entries(object(value, 'countries'))) {
+    if (!isCountryId(id)) throw new Invalid('countries has an unknown country');
+    const r = object(raw, id);
+    if (!Array.isArray(r.days) || r.days.length > MASTERY_DAYS) throw new Invalid(`${id} has a bad list of days`);
+    const record: CountryRecord = {
+      right: integer(r.right, 'right answers', 0, MAX_COUNT),
+      wrong: integer(r.wrong, 'wrong answers', 0, MAX_COUNT),
+      level: oneOf(r.level, 'level', [0, 1, 2, 3, 4]),
+      days: r.days.map((day) => integer(day, 'day', 0, MAX_COUNT)),
+      box: oneOf(r.box, 'box', [1, 2, 3, 4]),
+      due: integer(r.due, 'review day', 0, MAX_COUNT),
+      missed: oneOf(r.missed, 'missed', [true, false]),
+    };
+    result[id] = record;
+  }
+  return result;
+}
+
+function parseModes(value: unknown): Save['modes'] {
+  const result: Save['modes'] = {};
+  for (const [key, raw] of Object.entries(object(value, 'modes'))) {
+    const mode = oneOf(key, 'mode', MODES as readonly string[]) as (typeof MODES)[number];
+    const m = object(raw, mode);
+    result[mode] = { played: integer(m.played, 'games played', 0, MAX_COUNT), best: integer(m.best, 'best score', 0, MAX_COUNT) };
+  }
+  return result;
+}
+
+function parseConfusions(value: unknown): Save['confusions'] {
+  const result: Save['confusions'] = {};
+  for (const [key, count] of Object.entries(object(value, 'confusions'))) {
+    const [a = '', b = '', extra] = key.split('-');
+    if (extra !== undefined || !isCountryId(a) || !isCountryId(b) || a === b || confusionKey(a, b) !== key) {
+      throw new Invalid('confusions has an unknown pair');
+    }
+    result[key] = integer(count, 'mix-ups', 1, MAX_COUNT);
+  }
+  return result;
+}
+
+/**
+ * Upgrades, one version at a time. Each takes the unchecked file of the version before
+ * and returns the next; the result is then checked in full like any other.
+ */
+const MIGRATIONS: Record<number, (old: Json) => Json> = {
+  // Version 2 added country records. Rebuild them from the Daily puzzles already played.
+  1: (old) => {
+    const daily = parseDaily(old.daily);
+    let progress: Progress = { countries: {}, modes: {}, confusions: {} };
+    for (const puzzle of Object.keys(daily).map(Number).sort((a, b) => a - b)) {
+      const { guesses, hints, status, finishedOn } = daily[puzzle]!;
+      const day = calendarDay(new Date(puzzleDate(finishedOn ?? puzzle).toISOString().slice(0, 10) + 'T12:00:00'));
+      progress = addRound(progress, { ...newRound(dailyCountry(puzzle)), guesses, hints, status }, day);
+    }
+    return { ...old, ...progress, version: 2 };
+  },
+};
+
+/** Checks a saved or imported file completely, upgrading it if it is old, before any of it is used. */
 export function parseSave(text: string): ParseResult {
   try {
-    const raw = object(JSON.parse(text), 'the file');
-    if (raw.version !== SAVE_VERSION) throw new Invalid('version is not supported');
-    return { ok: true, save: { version: SAVE_VERSION, settings: parseSettings(raw.settings), daily: parseDaily(raw.daily) } };
+    let raw = object(JSON.parse(text), 'the file');
+    const version = integer(raw.version, 'version', 1, SAVE_VERSION);
+    for (let v = version; v < SAVE_VERSION; v++) raw = MIGRATIONS[v]!(raw);
+    return {
+      ok: true,
+      save: {
+        version: SAVE_VERSION,
+        settings: parseSettings(raw.settings),
+        daily: parseDaily(raw.daily),
+        countries: parseCountries(raw.countries),
+        modes: parseModes(raw.modes),
+        confusions: parseConfusions(raw.confusions),
+      },
+    };
   } catch (error) {
     if (error instanceof Invalid) return { ok: false, reason: error.message };
     return { ok: false, reason: 'the file is not valid JSON' };

@@ -18,13 +18,13 @@ export interface Round {
 /** With four choices, a third wrong guess leaves only the answer, so the round ends there. */
 export const CHOICE_GUESSES = 3;
 
-export function newRound(answer: string, choices?: string[]): Round {
+export function newRound(answer: string, choices?: string[], maxGuesses = choices ? CHOICE_GUESSES : MAX_GUESSES): Round {
   return {
     answer,
     guesses: [],
     hints: 0,
     status: 'playing',
-    maxGuesses: choices ? CHOICE_GUESSES : MAX_GUESSES,
+    maxGuesses,
     ...(choices ? { choices } : {}),
   };
 }
