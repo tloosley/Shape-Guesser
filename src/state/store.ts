@@ -1,15 +1,33 @@
 import { useSyncExternalStore } from 'react';
-import { emptySave, type Save, type Settings } from '../game/save.ts';
+import { emptySave, parseSave, type Save, type Settings } from '../game/save.ts';
 
 const KEY = 'shape-guesser:save';
 
-function load(): Save {
+function read(): string | null {
   try {
-    const text = localStorage.getItem(KEY);
-    return text ? { ...emptySave(), ...(JSON.parse(text) as Save) } : emptySave();
+    return localStorage.getItem(KEY);
   } catch {
-    return emptySave();
+    return null; // Storage is blocked.
   }
+}
+
+function write(key: string, text: string): boolean {
+  try {
+    localStorage.setItem(key, text);
+    return true;
+  } catch {
+    return false; // Private browsing or a full disk: carry on in memory.
+  }
+}
+
+function load(): Save {
+  const text = read();
+  if (!text) return emptySave();
+  const result = parseSave(text);
+  if (result.ok) return result.save;
+  // Keep what could not be read, rather than silently writing over it.
+  write(`${KEY}:unreadable`, text);
+  return emptySave();
 }
 
 let save = load();
@@ -19,11 +37,7 @@ export const getSave = (): Save => save;
 
 export function updateSave(change: (current: Save) => Save): void {
   save = change(save);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(save));
-  } catch {
-    // Private browsing or a full disk: carry on in memory.
-  }
+  write(KEY, JSON.stringify(save));
   for (const listener of listeners) listener();
 }
 
@@ -36,3 +50,12 @@ function subscribe(listener: () => void) {
 }
 
 export const useSave = (): Save => useSyncExternalStore(subscribe, getSave);
+
+// Another tab has saved: take its version, so that neither overwrites the other.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== KEY) return;
+    save = load();
+    for (const listener of listeners) listener();
+  });
+}

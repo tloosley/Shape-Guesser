@@ -135,3 +135,9 @@
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
+
+@keyframes fall {
+  from { transform: none; opacity: 1; }
+  80% { opacity: 1; }
+  to { transform: translateY(105vh) rotate(var(--spin)); opacity: 0; }
+}
