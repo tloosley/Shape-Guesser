@@ -33,6 +33,13 @@ export default function About() {
           </p>
         </section>
         <section>
+          <h2>Playing offline</h2>
+          <p>
+            After the first visit everything works without a connection. To keep it with your other apps, choose
+            &ldquo;Add to Home Screen&rdquo; in your browser&rsquo;s share menu, or &ldquo;Install&rdquo; in its main menu.
+          </p>
+        </section>
+        <section>
           <h2>Privacy</h2>
           <p>
             There are no accounts, adverts, cookies or tracking. Your progress is stored only on this device, and clearing

@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { dailyCountry, dailyStreak, formatPuzzleDate } from '../game/daily.ts';
 import { useSave } from '../state/store.ts';
 import { useToday } from '../state/today.ts';
-import { ButtonLink } from '../ui/controls.tsx';
+import { applyUpdate, useUpdateReady } from '../state/update.ts';
+import { Button, ButtonLink } from '../ui/controls.tsx';
 import { Frame } from '../ui/Frame.tsx';
 import { levelCounts } from '../game/stats.ts';
 import { CogIcon, InfoIcon } from '../ui/icons.tsx';
@@ -55,6 +56,7 @@ function DailyCard() {
 
 export default function Home() {
   const save = useSave();
+  const updateReady = useUpdateReady();
   useEffect(() => {
     document.title = 'Shape Guesser';
   }, []);
@@ -69,6 +71,15 @@ export default function Home() {
           <CogIcon />
         </Link>
       </header>
+      {/* Only here, so that a refresh never interrupts a game. */}
+      {updateReady && (
+        <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded border-2 border-ink bg-card py-1 pr-1 pl-3">
+          <p>New version ready</p>
+          <Button variant="secondary" className="shrink-0 whitespace-nowrap" onClick={applyUpdate}>
+            Refresh to update
+          </Button>
+        </div>
+      )}
       <main className="lg:grid lg:grid-cols-2 lg:gap-x-10">
         <DailyCard />
         <nav aria-label="Games and progress" className="mt-6 lg:mt-0">
