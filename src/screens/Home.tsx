@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { dailyCountry, dailyStreak, formatPuzzleDate } from '../game/daily.ts';
-import { useSave } from '../state/store.ts';
+import { useSave, useStored } from '../state/store.ts';
 import { useToday } from '../state/today.ts';
 import { applyUpdate, useUpdateReady } from '../state/update.ts';
 import { Button, ButtonLink } from '../ui/controls.tsx';
@@ -56,6 +56,7 @@ function DailyCard() {
 
 export default function Home() {
   const save = useSave();
+  const stored = useStored();
   const updateReady = useUpdateReady();
   useEffect(() => {
     document.title = 'Shape Guesser';
@@ -71,6 +72,11 @@ export default function Home() {
           <CogIcon />
         </Link>
       </header>
+      {!stored && (
+        <p role="alert" className="mb-3 border-l-4 border-coral pl-3">
+          Your progress is not being saved. This browser is blocking storage or is full. A private window can cause this.
+        </p>
+      )}
       {/* Only here, so that a refresh never interrupts a game. */}
       {updateReady && (
         <div role="status" className="mb-3 flex items-center justify-between gap-3 rounded border-2 border-ink bg-card py-1 pr-1 pl-3">

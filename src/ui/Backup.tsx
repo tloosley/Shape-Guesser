@@ -40,7 +40,9 @@ export function Backup() {
   return (
     <section>
       <h2 className="text-xl">Backup</h2>
-      <p className="mt-1 mb-3">Your progress is only on this device. Save it to a file to keep it safe or move it.</p>
+      <p className="mt-1 mb-3">Your progress is only on this device. Save it to a file to keep it safe or move it.
+        On an iPhone or iPad, the browser and the Home Screen app each keep their own progress: export from one and import
+        into the other.</p>
       <div className="flex gap-2 *:flex-1">
         <Button variant="secondary" onClick={download}>
           Export

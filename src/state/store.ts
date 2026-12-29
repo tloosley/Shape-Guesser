@@ -20,8 +20,13 @@ function write(key: string, text: string): boolean {
   }
 }
 
+/** The stored text that `save` matches, to notice when another tab has written since. */
+let seen: string | null = null;
+let stored = true;
+
 function load(): Save {
   const text = read();
+  seen = text;
   if (!text) return emptySave();
   const result = parseSave(text);
   if (result.ok) return result.save;
@@ -35,11 +40,46 @@ const listeners = new Set<() => void>();
 
 export const getSave = (): Save => save;
 
-export function updateSave(change: (current: Save) => Save): void {
-  save = change(save);
-  write(KEY, JSON.stringify(save));
+const tell = () => {
   for (const listener of listeners) listener();
+};
+
+/** Takes in what another tab, or an older copy of the app left open, has saved. */
+function catchUp(): boolean {
+  const text = read();
+  // Nothing there: storage is blocked, or was cleared while the app is open. Keep what is in memory.
+  if (text === null || text === seen) return false;
+  save = load();
+  return true;
 }
+
+export function updateSave(change: (current: Save) => Save): void {
+  // Always start from what is stored now, so that a copy left open cannot undo newer progress.
+  catchUp();
+  save = change(save);
+  const text = JSON.stringify(save);
+  stored = write(KEY, text);
+  if (stored) {
+    seen = text;
+    void keepStorage();
+  }
+  tell();
+}
+
+let asked = false;
+/** Asks the browser not to clear the save when it runs short of space. */
+async function keepStorage(): Promise<void> {
+  if (asked) return;
+  asked = true;
+  try {
+    if (!(await navigator.storage.persisted())) await navigator.storage.persist();
+  } catch {
+    // Not supported: nothing more can be done.
+  }
+}
+
+/** False if the last save failed, so that the player can be told. */
+export const useStored = (): boolean => useSyncExternalStore(subscribe, () => stored);
 
 export const updateSettings = (change: Partial<Settings>): void =>
   updateSave((s) => ({ ...s, settings: { ...s.settings, ...change } }));
@@ -55,7 +95,12 @@ export const useSave = (): Save => useSyncExternalStore(subscribe, getSave);
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
     if (event.key !== KEY) return;
-    save = load();
-    for (const listener of listeners) listener();
+    if (catchUp()) tell();
   });
+  // A page that was asleep in the background may have missed that event.
+  const wake = () => {
+    if (document.visibilityState === 'visible' && catchUp()) tell();
+  };
+  document.addEventListener('visibilitychange', wake);
+  window.addEventListener('pageshow', wake);
 }
