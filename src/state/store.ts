@@ -45,20 +45,24 @@ const tell = () => {
 };
 
 /** Takes in what another tab, or an older copy of the app left open, has saved. */
-function catchUp(): boolean {
+function catchUp(): 'same' | 'newer' | 'unreadable' {
   const text = read();
   // Nothing there: storage is blocked, or was cleared while the app is open. Keep what is in memory.
-  if (text === null || text === seen) return false;
-  save = load();
-  return true;
+  if (text === null || text === seen) return 'same';
+  const result = parseSave(text);
+  // Written by a newer version of the game in another tab: leave it alone.
+  if (!result.ok) return 'unreadable';
+  seen = text;
+  save = result.save;
+  return 'newer';
 }
 
 export function updateSave(change: (current: Save) => Save): void {
   // Always start from what is stored now, so that a copy left open cannot undo newer progress.
-  catchUp();
+  const readable = catchUp() !== 'unreadable';
   save = change(save);
   const text = JSON.stringify(save);
-  stored = write(KEY, text);
+  stored = readable && write(KEY, text);
   if (stored) {
     seen = text;
     void keepStorage();
@@ -91,15 +95,20 @@ function subscribe(listener: () => void) {
 
 export const useSave = (): Save => useSyncExternalStore(subscribe, getSave);
 
+function refresh(): void {
+  const found = catchUp();
+  if (found === 'unreadable') stored = false;
+  if (found !== 'same') tell();
+}
+
 // Another tab has saved: take its version, so that neither overwrites the other.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== KEY) return;
-    if (catchUp()) tell();
+    if (event.key === KEY) refresh();
   });
   // A page that was asleep in the background may have missed that event.
   const wake = () => {
-    if (document.visibilityState === 'visible' && catchUp()) tell();
+    if (document.visibilityState === 'visible') refresh();
   };
   document.addEventListener('visibilitychange', wake);
   window.addEventListener('pageshow', wake);

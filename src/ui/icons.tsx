@@ -20,6 +20,7 @@ function Icon({ children, size = 22 }: { children: ReactNode; size?: number }) {
 }
 
 export const BackIcon = () => <Icon><path d="M15 5l-7 7 7 7" /></Icon>;
+export const MoreIcon = () => <Icon><path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4" /></Icon>;
 export const TickIcon = ({ size }: { size?: number }) => <Icon size={size}><path d="M5 13l4 4L19 7" /></Icon>;
 export const CrossIcon = ({ size }: { size?: number }) => <Icon size={size}><path d="M6 6l12 12M18 6L6 18" /></Icon>;
 export const CogIcon = () => (

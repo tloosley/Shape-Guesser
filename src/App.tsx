@@ -7,6 +7,7 @@ import Daily, { DailyToday } from './screens/Daily.tsx';
 import Duel from './screens/Duel.tsx';
 import Home from './screens/Home.tsx';
 import PassAndPlay from './screens/PassAndPlay.tsx';
+import PlaceOnMap from './screens/PlaceOnMap.tsx';
 import Practice from './screens/Practice.tsx';
 import Settings from './screens/Settings.tsx';
 import Survival from './screens/Survival.tsx';
@@ -33,6 +34,7 @@ export function App() {
           <Route path="/classic" element={<Classic />} />
           <Route path="/time-attack" element={<TimeAttack />} />
           <Route path="/survival" element={<Survival />} />
+          <Route path="/place" element={<PlaceOnMap />} />
           <Route path="/practice" element={<Practice />} />
           <Route path="/duel" element={<Duel />} />
           <Route path="/duel/:code" element={<Duel />} />

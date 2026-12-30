@@ -1,7 +1,7 @@
 import { recordOutcome, type CountryRecord, type Outcome } from './mastery.ts';
 import { wrongGuesses, type Round } from './round.ts';
 
-export const MODES = ['classic', 'timeAttack', 'survival', 'practice', 'duel'] as const;
+export const MODES = ['classic', 'timeAttack', 'survival', 'practice', 'duel', 'place'] as const;
 export type Mode = (typeof MODES)[number];
 
 export interface ModeRecord {

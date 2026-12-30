@@ -47,3 +47,12 @@ test('an unreadable save is kept aside', async () => {
   expect((await fresh()).getSave()).toEqual(emptySave());
   expect(localStorage.getItem(`${KEY}:unreadable`)).toBe('{broken');
 });
+
+test('a save from a newer version of the game is not written over', async () => {
+  const old = await fresh();
+  const newer = JSON.stringify({ ...emptySave(), version: 99 });
+  localStorage.setItem(KEY, newer);
+  old.updateSettings({ units: 'mi' });
+  expect(localStorage.getItem(KEY)).toBe(newer);
+  expect(old.getSave().settings.units).toBe('mi');
+});

@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
-import { dailyCountry, dailyStreak, formatPuzzleDate } from '../game/daily.ts';
+import { calendarDay, dailyCountry, dailyStreak, formatPuzzleDate } from '../game/daily.ts';
 import { useSave, useStored } from '../state/store.ts';
 import { useToday } from '../state/today.ts';
 import { applyUpdate, useUpdateReady } from '../state/update.ts';
 import { Button, ButtonLink } from '../ui/controls.tsx';
 import { Frame } from '../ui/Frame.tsx';
+import { isWaiting } from '../game/practice.ts';
 import { levelCounts } from '../game/stats.ts';
 import { CogIcon, InfoIcon } from '../ui/icons.tsx';
 import { ShapeView } from '../ui/ShapeView.tsx';
@@ -14,6 +15,7 @@ const MODES = [
   { to: '/classic', name: 'Classic', note: 'Ten countries, your choice of level' },
   { to: '/time-attack', name: 'Time Attack', note: 'As many as you can in 60 seconds' },
   { to: '/survival', name: 'Survival', note: 'Three lives, and it gets harder' },
+  { to: '/place', name: 'Put It on the Map', note: 'See a shape, tap where it belongs' },
   { to: '/practice', name: 'Practice', note: 'No score; brings back what you missed' },
   { to: '/duel', name: 'Duel', note: 'Send a friend the same ten countries' },
   { to: '/pass-and-play', name: 'Pass and Play', note: 'Two to four players, one phone' },
@@ -56,6 +58,8 @@ function DailyCard() {
 
 export default function Home() {
   const save = useSave();
+  const today = calendarDay(new Date());
+  const waiting = Object.values(save.countries).filter((r) => isWaiting(r, today)).length;
   const stored = useStored();
   const updateReady = useUpdateReady();
   useEffect(() => {
@@ -74,7 +78,7 @@ export default function Home() {
       </header>
       {!stored && (
         <p role="alert" className="mb-3 border-l-4 border-coral pl-3">
-          Your progress is not being saved. This browser is blocking storage or is full. A private window can cause this.
+          Your progress is not being saved. Refresh the page first. If this message stays, the browser is blocking storage or is full; a private window can cause that.
         </p>
       )}
       {/* Only here, so that a refresh never interrupts a game. */}
@@ -102,7 +106,9 @@ export default function Home() {
               <li key={mode.to}>
                 <Link to={mode.to} className="flex min-h-14 items-center gap-3 py-1 text-ink no-underline">
                   <span className="w-34 shrink-0 font-display text-lg leading-tight">{mode.name}</span>
-                  <span className="text-[0.95rem] text-muted">{mode.note}</span>
+                  <span className="text-[0.95rem] text-muted">
+                    {mode.to === '/practice' && waiting > 0 ? `No score. ${waiting} ready to review` : mode.note}
+                  </span>
                 </Link>
               </li>
             ))}
