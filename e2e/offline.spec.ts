@@ -29,6 +29,7 @@ test('everything works offline after the first load', async ({ page, context, ba
     ['classic', 'Start'],
     ['time-attack', 'Start the clock'],
     ['survival', 'Start'],
+    ['place', 'Start'],
     ['practice', 'Start'],
     ['duel', /Start|Play/],
     ['pass-and-play', 'Start'],

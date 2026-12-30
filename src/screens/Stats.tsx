@@ -47,6 +47,7 @@ const BESTS: { mode: Mode; name: string; unit: string }[] = [
   { mode: 'classic', name: 'Classic', unit: 'points' },
   { mode: 'timeAttack', name: 'Time Attack', unit: 'countries' },
   { mode: 'survival', name: 'Survival', unit: 'countries' },
+  { mode: 'place', name: 'Put It on the Map', unit: 'points' },
   { mode: 'duel', name: 'Duel', unit: 'points' },
 ];
 

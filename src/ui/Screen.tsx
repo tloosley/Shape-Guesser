@@ -27,9 +27,9 @@ export function Screen({
   }, [title]);
   return (
     <div
-      className={`mx-auto flex w-full flex-col px-3 sm:px-5 ${wide ? 'max-w-5xl' : 'max-w-xl'} ${fixed ? 'h-(--app-height,100dvh) overflow-hidden pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pb-1 tiny:pt-1' : 'min-h-dvh pb-10'}`}
+      className={`group mx-auto flex w-full flex-col px-3 sm:px-5 ${wide ? 'max-w-5xl' : 'max-w-xl'} ${fixed ? 'h-(--app-height,100dvh) overflow-hidden tiny:overflow-y-auto pb-[max(0.5rem,env(safe-area-inset-bottom))] short:pb-1 tiny:pt-1' : 'min-h-dvh pb-10'}`}
     >
-      <header className={`flex h-14 shrink-0 items-center gap-1 short:h-10 ${fixed ? 'tiny:hidden' : ''}`}>
+      <header className={`flex h-14 shrink-0 items-center gap-1 short:h-11 ${fixed ? 'tiny:hidden tiny:group-has-data-tools:flex' : ''}`}>
         <button
           type="button"
           onClick={onBack ?? (() => navigate('/'))}

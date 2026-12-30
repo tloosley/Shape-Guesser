@@ -3,7 +3,7 @@
 See a country's outline, name the country. A phone-first geography game that installs like an app, works offline and
 needs no account. "Shape Guesser" is a working title.
 
-- **Games:** Daily, Classic, Time Attack, Survival, Practice, Duel (by link) and Pass and Play.
+- **Games:** Daily, Classic, Time Attack, Survival, Put It on the Map, Practice, Duel (by link) and Pass and Play.
 - **Twists:** Spin, Peek, Sketch, Jigsaw, Neighbours and Impostor, for Classic and Practice.
 - **Progress:** an atlas that colours in as you learn, a globe, stats, achievements, and a backup file.
 
@@ -119,10 +119,13 @@ Choices made where the brief left room.
 - Time Attack leaves out Expert, and its clock does not pause.
 - Survival allows one guess per country and moves up a level after 5, 8 and 10 more.
 - Pass and Play does not affect saved progress.
+- Put It on the Map measures to the country's nearest land, or its middle if that is nearer. Within 50 km scores full
+  marks. Borders are drawn only on Easy. It tests where a country is and not its name, so it does not change mastery.
 - Refreshing keeps a Daily, but loses other games in progress. The back button asks first.
 
 **Learning**
 - Answers found with hints do not count towards mastering a country. A review only moves on when it is due.
+- A Quick Review asks ten different countries. Endless practice can repeat.
 - Practice brings a missed country back soon afterwards as well as on its later review date.
 - The capital hint is withheld where it would give away the name.
 
@@ -130,4 +133,5 @@ Choices made where the brief left room.
 - TypeScript 6, because the lint tools do not yet support 7.
 - `playwright-core` is pinned to one version, because the accessibility checker otherwise installs a second.
 - Saved data has a version number, and older versions are migrated. Data that cannot be read is set aside, not deleted.
+- Each save starts from what is stored at that moment, so a tab left open cannot undo newer progress.
 - A content security policy in the built page stops it loading anything from another site.

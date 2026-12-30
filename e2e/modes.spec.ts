@@ -61,6 +61,8 @@ test('Practice brings a missed country back', async ({ page }) => {
   await page.getByRole('button', { name: 'Give up' }).click();
   await page.getByRole('button', { name: 'Show the answer' }).click();
   await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { name: '1 to look at again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Change settings' }).click();
   await expect(page.getByTestId('waiting')).toHaveText('1 country is waiting for review.');
   await page.getByRole('button', { name: 'Start' }).click();
   expect(await onScreen(page)).toBe(missed);

@@ -42,7 +42,7 @@ async function targets(page: Page, where: string) {
   expect.soft(small, `${where} has small targets`).toEqual([]);
 }
 
-const PAGES = ['', 'classic', 'time-attack', 'survival', 'practice', 'duel', 'pass-and-play', 'archive', 'atlas', 'stats', 'settings', 'about'];
+const PAGES = ['', 'classic', 'time-attack', 'survival', 'place', 'practice', 'duel', 'pass-and-play', 'archive', 'atlas', 'stats', 'settings', 'about'];
 
 for (const [theme, palette] of LOOKS) {
   test(`screens are accessible and fit: ${theme}, ${palette}`, async ({ page }) => {
@@ -134,6 +134,7 @@ const GAMES: [string, string | RegExp, string?][] = [
   ...TWISTS.map((twist): [string, string, string] => ['classic', 'Start', twist]),
   ['time-attack', 'Start the clock'],
   ['survival', 'Start'],
+  ['place', 'Start'],
   ['practice', 'Start'],
   ['duel', /Start|Play/],
   ['pass-and-play', 'Start'],

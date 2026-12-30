@@ -15,7 +15,7 @@ import { Button } from './controls.tsx';
 import { react } from './feedback.ts';
 import { Frame } from './Frame.tsx';
 import { feedbackText, GuessList } from './GuessList.tsx';
-import { BulbIcon, EarIcon, FlagIcon } from './icons.tsx';
+import { BackIcon, BulbIcon, EarIcon, FlagIcon, MoreIcon } from './icons.tsx';
 import { RevealMap } from './RevealMap.tsx';
 import { ShapeChoices, Stage } from './Stage.tsx';
 import { useElapsed } from './useElapsed.ts';
@@ -56,6 +56,8 @@ export function RoundPlayer({
   const [shakes, setShakes] = useState(0);
   const [description, setDescription] = useState('');
   const [confirming, setConfirming] = useState(false);
+  /** On short screens the tools take the place of the answer box, when asked for. */
+  const [tools, setTools] = useState(false);
   const outcome = useRef<HTMLHeadingElement>(null);
   const playing = round.status === 'playing';
   const wrong = wrongGuesses(round);
@@ -98,6 +100,7 @@ export function RoundPlayer({
   const revealHint = () => {
     const text = `${HINT_LABELS[round.hints]}: ${hint(answer, round.hints)}`;
     onChange(takeHint(round));
+    setTools(false);
     react('hint');
     announce(`Hint. ${text}`);
   };
@@ -105,6 +108,7 @@ export function RoundPlayer({
   const describe = () => {
     const text = `${describeShape(round.answer)}${view.rotation === undefined ? '' : ' That is with north at the top; here it has been turned.'}`;
     setDescription(text);
+    setTools(false);
     announce(text);
   };
 
@@ -140,8 +144,11 @@ export function RoundPlayer({
 
   const left = round.maxGuesses - round.guesses.length;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 short:gap-1 md:grid md:grid-cols-[1fr_22rem] md:gap-x-6">
-      <Frame className="min-h-24 flex-1 short:min-h-20">
+    <div
+      className="flex min-h-0 flex-1 flex-col gap-2 short:gap-1 md:grid md:grid-cols-[1fr_22rem] md:gap-x-6"
+      data-tools={tools || confirming || undefined}
+    >
+      <Frame className="min-h-24 flex-1 short:min-h-20 tiny:min-h-16">
         <div key={shakes} className={`size-full p-1.5 ${shakes ? 'animate-shake' : ''}`}>
           {view.pickShape && round.choices ? (
             <ShapeChoices ids={round.choices} guessed={round.guesses} onGuess={makeGuess} />
@@ -152,9 +159,24 @@ export function RoundPlayer({
         <p className="absolute top-0 right-0 bg-card px-2 pt-1 pb-0.5 text-sm font-semibold text-muted" data-testid="guesses-left">
           {corner ?? `${left} ${left === 1 ? 'guess' : 'guesses'} left`}
         </p>
+        {!confirming && (
+          <button
+            type="button"
+            className="absolute top-0 left-0 hidden size-11 items-center justify-center bg-card short:inline-flex"
+            aria-expanded={tools}
+            aria-label={tools ? 'Back to answering' : 'More: hint, describe, give up'}
+            onClick={() => setTools(!tools)}
+          >
+            {tools ? <BackIcon /> : <MoreIcon />}
+          </button>
+        )}
       </Frame>
       <div className="flex min-h-0 shrink-0 flex-col gap-2 short:gap-1 md:justify-end">
-        {description && <p className="text-[0.95rem] short:hidden">{description}</p>}
+        {description && (
+          <p className="text-[0.95rem] short:max-h-12 short:overflow-y-auto tiny:max-h-6" tabIndex={0}>
+            {description}
+          </p>
+        )}
         {round.hints > 0 && (
           <ul
             className="flex list-none flex-wrap gap-x-4 gap-y-0.5 p-0 text-[0.95rem] short:flex-nowrap short:overflow-x-auto short:whitespace-nowrap"
@@ -186,6 +208,7 @@ export function RoundPlayer({
           </div>
         ) : (
           <>
+            <div className={tools ? 'short:hidden' : ''}>
             {view.pickShape ? (
               <h2 className="py-2 text-center text-2xl" data-testid="wanted">
                 Which one is {nameInSentence(answer)}?
@@ -195,7 +218,8 @@ export function RoundPlayer({
             ) : (
               <AnswerBox guessed={round.guesses} autocomplete={autocomplete} onGuess={makeGuess} />
             )}
-            <div className="flex gap-1 short:hidden">
+            </div>
+            <div className={`flex gap-1 ${tools ? '' : 'short:hidden'}`}>
               {allowHints && !view.pickShape && (
                 <button type="button" className={tool} onClick={revealHint} disabled={round.hints >= HINT_COUNT}>
                   <BulbIcon />
